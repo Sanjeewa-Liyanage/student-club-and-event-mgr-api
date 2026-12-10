@@ -1,0 +1,46 @@
+# Architectural boundary contracts. Run with:  lint-imports
+#
+# When adding a business module, copy the "<module> internals are private"
+# contract below and adjust the module name.
+
+[importlinter]
+root_packages =
+    config
+    modules
+    shared
+    infrastructure
+    integration
+include_external_packages = False
+
+[importlinter:contract:layers]
+name = Layered dependency direction (config > modules > integration > infrastructure > shared)
+type = layers
+layers =
+    config
+    modules
+    integration
+    infrastructure
+    shared
+
+[importlinter:contract:acyclic-modules]
+name = Business modules must not have circular dependencies
+type = acyclic_siblings
+ancestors =
+    modules
+
+[importlinter:contract:authentication-private]
+name = authentication internals are private (other modules must use modules.authentication.api)
+type = protected
+protected_modules =
+    modules.authentication.models
+    modules.authentication.services
+    modules.authentication.selectors
+    modules.authentication.serializers
+    modules.authentication.views
+    modules.authentication.permissions
+    modules.authentication.validators
+    modules.authentication.exceptions
+    modules.authentication.admin
+    modules.authentication.migrations
+allowed_importers =
+    modules.authentication

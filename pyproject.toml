@@ -1,0 +1,57 @@
+[project]
+name = "student-club-and-event-mgr-api"
+version = "0.1.0"
+description = "Django REST API backend foundation (feature-based modular monolith)."
+readme = "README.md"
+requires-python = ">=3.10"
+# Runtime and tooling dependencies are pinned in requirements/*.txt.
+
+# ---------------------------------------------------------------------------
+# Ruff — linting and formatting
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = ["*/migrations/*", ".venv"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "N",   # pep8-naming
+    "S",   # flake8-bandit (security)
+    "DJ",  # flake8-django
+    "SIM", # flake8-simplify
+    "RUF", # ruff-specific
+]
+ignore = [
+    "RUF012", # Django/DRF class attributes are idiomatically mutable
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106"]
+"conftest.py" = ["S105", "S106"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "modules", "shared", "infrastructure", "integration", "tests"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# ---------------------------------------------------------------------------
+# pytest
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+# `--ds` takes precedence over a DJANGO_SETTINGS_MODULE environment variable,
+# so tests can never run against development or production settings.
+addopts = "--ds=config.settings.test -ra --strict-markers"
+testpaths = ["modules", "tests"]
+python_files = ["test_*.py"]
+markers = [
+    "architecture: static architectural boundary checks",
+    "e2e: end-to-end API workflow tests",
+]

@@ -1,0 +1,4 @@
+# Production runtime dependencies.
+# A WSGI/ASGI application server (e.g. gunicorn or uvicorn) is selected at deployment
+# time and is intentionally not pinned here until the hosting target is decided.
+-r base.txt

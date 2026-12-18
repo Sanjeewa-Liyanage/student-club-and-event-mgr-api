@@ -37,7 +37,7 @@ class TokenObtainView(APIView):
 
     @extend_schema(
         tags=TAGS,
-        summary="Obtain an access/refresh token pair",
+        summary="Log in with username or email to obtain an access/refresh token pair",
         request=TokenObtainRequestSerializer,
         responses={
             200: success_envelope(TokenPairResponseSerializer, name="TokenPairEnvelope"),

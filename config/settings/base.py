@@ -84,6 +84,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # ---------------------------------------------------------------------------
 # Custom user model — defined before the first migration so it can evolve.
 AUTH_USER_MODEL = "authentication.User"
+AUTHENTICATION_BACKENDS = ["modules.authentication.backends.UsernameOrEmailBackend"]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

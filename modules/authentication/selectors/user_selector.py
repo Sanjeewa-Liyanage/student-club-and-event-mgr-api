@@ -9,7 +9,7 @@ from modules.authentication.models import User
 
 def list_users() -> QuerySet[User]:
     """Return all users in a stable order."""
-    return User.objects.order_by("id")
+    return User.objects.select_related("profile").order_by("id")
 
 
 def get_user_by_id(user_id: int) -> User | None:

@@ -5,7 +5,20 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
-from modules.authentication.models import User
+from modules.authentication.models import StudentProfile, User
+
+
+class StudentProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StudentProfile
+        fields = (
+            "registration_number",
+            "full_name",
+            "faculty",
+            "degree_programme",
+            "academic_year",
+            "phone_number",
+        )
 
 
 class RegistrationRequestSerializer(serializers.Serializer):
@@ -16,7 +29,10 @@ class RegistrationRequestSerializer(serializers.Serializer):
         trim_whitespace=True,
         validators=[UniqueValidator(queryset=User.objects.all())],
     )
-    email = serializers.EmailField()
+    email = serializers.EmailField(
+        validators=[UniqueValidator(queryset=User.objects.all(), lookup="iexact")]
+    )
+    profile = StudentProfileSerializer()
     first_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     last_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
@@ -41,7 +57,11 @@ class RegistrationRequestSerializer(serializers.Serializer):
 
 
 class AdminUserUpdateRequestSerializer(serializers.ModelSerializer):
-    """Fields staff can change; superuser status is intentionally excluded."""
+    """Fields application admins can change."""
+
+    email = serializers.EmailField(
+        validators=[UniqueValidator(queryset=User.objects.all(), lookup="iexact")]
+    )
 
     class Meta:
         model = User
@@ -56,8 +76,18 @@ class AdminUserUpdateRequestSerializer(serializers.ModelSerializer):
 class TokenObtainRequestSerializer(serializers.Serializer):
     """Credentials submitted to obtain a token pair."""
 
-    username = serializers.CharField(max_length=150, trim_whitespace=True)
+    username = serializers.CharField(
+        max_length=254, required=False, help_text="Username or email. Omit if sending email."
+    )
+    email = serializers.EmailField(
+        max_length=254, required=False, help_text="Use instead of username."
+    )
     password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        if ("username" in attrs) == ("email" in attrs):
+            raise serializers.ValidationError("Provide either username or email.")
+        return attrs
 
 
 class TokenRefreshRequestSerializer(serializers.Serializer):

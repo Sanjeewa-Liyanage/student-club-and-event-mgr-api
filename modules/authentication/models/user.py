@@ -1,18 +1,38 @@
-"""Custom user model."""
+from django.contrib.auth.models import AbstractUser, UserManager
+from django.db import models
 
-from django.contrib.auth.models import AbstractUser
+
+class AccountManager(UserManager):
+    def create_superuser(self, username, email=None, password=None, **extra_fields):
+        extra_fields["role"] = self.model.Role.ADMIN
+        return super().create_superuser(username, email, password, **extra_fields)
 
 
 class User(AbstractUser):
-    """Application user.
+    class Role(models.TextChoices):
+        ADMIN = "ADMIN", "Admin"
+        COORDINATOR = "COORDINATOR", "Coordinator"
+        STUDENT = "STUDENT", "Student"
 
-    Extends Django's `AbstractUser` without changes for now. Defining a custom
-    model before the first migration means identity fields can be added later
-    without a disruptive user-model swap.
-    """
+    email = models.EmailField(unique=True)
+    role = models.CharField(max_length=11, choices=Role.choices, default=Role.STUDENT)
+    objects = AccountManager()
 
     class Meta(AbstractUser.Meta):
         db_table = "authentication_user"
+
+    @property
+    def created_at(self):
+        return self.date_joined
+
+    def is_admin(self):
+        return self.role == self.Role.ADMIN
+
+    def is_coordinator(self):
+        return self.role == self.Role.COORDINATOR
+
+    def is_student(self):
+        return self.role == self.Role.STUDENT
 
     def __str__(self) -> str:
         return self.get_username()

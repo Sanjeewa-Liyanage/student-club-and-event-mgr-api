@@ -26,13 +26,15 @@ class TokenPair:
     refresh: str
 
 
-def obtain_token_pair(*, username: str, password: str) -> TokenPair:
+def obtain_token_pair(
+    *, password: str, username: str | None = None, email: str | None = None
+) -> TokenPair:
     """Authenticate credentials and issue a new token pair.
 
     Raises:
         InvalidCredentialsError: if the credentials are wrong or the user is inactive.
     """
-    user = authenticate(request=None, username=username, password=password)
+    user = authenticate(request=None, username=username, email=email, password=password)
     if user is None or not user.is_active:
         raise InvalidCredentialsError()
 

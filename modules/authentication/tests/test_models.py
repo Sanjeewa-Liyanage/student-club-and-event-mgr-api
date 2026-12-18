@@ -13,7 +13,9 @@ def test_custom_user_model_is_active_auth_user_model():
 
 
 def test_create_user_hashes_password():
-    user = User.objects.create_user(username="bob", password="plain-Text-123")
+    user = User.objects.create_user(
+        username="bob", email="bob@example.com", password="plain-Text-123"
+    )
 
     assert user.password != "plain-Text-123"
     assert user.check_password("plain-Text-123")
@@ -26,6 +28,7 @@ def test_create_superuser_sets_admin_flags():
         username="root", email="r@example.com", password="x-Y-z-123"
     )
 
+    assert admin.is_admin()
     assert admin.is_staff
     assert admin.is_superuser
 

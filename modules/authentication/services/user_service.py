@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from django.db import transaction
 
-from modules.authentication.models import User
+from modules.authentication.models import StudentProfile, User
 
 
 @transaction.atomic
@@ -13,17 +13,22 @@ def register_user(
     username: str,
     email: str,
     password: str,
+    profile: dict,
     first_name: str = "",
     last_name: str = "",
 ) -> User:
     """Create a regular user with a properly hashed password."""
-    return User.objects.create_user(
+    user = User.objects.create_user(
+        role=User.Role.STUDENT,
         username=username,
         email=email,
         password=password,
         first_name=first_name,
         last_name=last_name,
     )
+
+    StudentProfile.objects.create(user=user, **profile)
+    return user
 
 
 def update_user(*, user: User, changes: dict[str, object]) -> User:

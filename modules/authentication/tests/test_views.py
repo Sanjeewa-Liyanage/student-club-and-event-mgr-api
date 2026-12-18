@@ -43,7 +43,33 @@ class TestTokenObtain:
         body = response.json()
         assert response.status_code == 400
         assert body["error"]["code"] == "validation_error"
-        assert set(body["error"]["details"]) == {"username", "password"}
+        assert "password" in body["error"]["details"]
+
+    @pytest.mark.parametrize("field", ["username", "email"])
+    def test_email_login(self, api_client, user, field):
+        credentials = {field: user.email.upper(), "password": DEFAULT_PASSWORD}
+        response = api_client.post(TOKEN_URL, credentials)
+        assert response.status_code == 200
+        assert RefreshToken(response.json()["data"]["refresh"])["user_id"] == str(user.pk)
+        user.is_active = False
+        user.save()
+        assert api_client.post(TOKEN_URL, credentials).status_code == 401
+
+    def test_requires_one_identifier(self, api_client, user):
+        payload = {"password": DEFAULT_PASSWORD}
+        assert api_client.post(TOKEN_URL, payload).status_code == 400
+        payload.update(username=user.username, email=user.email)
+        assert api_client.post(TOKEN_URL, payload).status_code == 400
+
+    def test_admin_email_login(self, client, django_user_model):
+        admin = django_user_model.objects.create_superuser(
+            username="root", email="root@example.com", password=DEFAULT_PASSWORD
+        )
+        response = client.post(
+            reverse("admin:login"), {"username": admin.email, "password": DEFAULT_PASSWORD}
+        )
+        assert response.status_code == 302
+        assert client.session["_auth_user_id"] == str(admin.pk)
 
     def test_get_is_not_allowed(self, api_client):
         response = api_client.get(TOKEN_URL)

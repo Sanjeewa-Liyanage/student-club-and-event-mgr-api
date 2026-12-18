@@ -12,16 +12,24 @@ class TokenPairResponseSerializer(serializers.Serializer):
     refresh = serializers.CharField()
 
 
-class CurrentUserResponseSerializer(serializers.ModelSerializer):
+class _UserResponseSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+
+    def get_full_name(self, obj: User) -> str:
+        profile = getattr(obj, "profile", None)
+        return profile.full_name if profile else obj.get_full_name()
+
+
+class CurrentUserResponseSerializer(_UserResponseSerializer):
     """Public profile of the authenticated user."""
 
     class Meta:
         model = User
-        fields = ("id", "username", "email", "first_name", "last_name", "date_joined")
+        fields = ("id", "username", "email", "full_name", "first_name", "last_name", "date_joined")
         read_only_fields = fields
 
 
-class UserManagementResponseSerializer(serializers.ModelSerializer):
+class UserManagementResponseSerializer(_UserResponseSerializer):
     """User fields returned by registration and staff management endpoints."""
 
     class Meta:
@@ -29,7 +37,9 @@ class UserManagementResponseSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "username",
+            "role",
             "email",
+            "full_name",
             "first_name",
             "last_name",
             "is_active",

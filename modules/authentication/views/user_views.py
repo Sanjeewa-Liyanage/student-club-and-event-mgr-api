@@ -1,17 +1,18 @@
-"""Registration and staff-only user management endpoints."""
+"""Registration and admin-only user management endpoints."""
 
 from __future__ import annotations
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
 from rest_framework.exceptions import NotFound
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from modules.authentication.models import User
+from modules.authentication.permissions import IsAdmin
 from modules.authentication.selectors.user_selector import get_user_by_id, list_users
 from modules.authentication.serializers.request import (
     AdminUserUpdateRequestSerializer,
@@ -62,11 +63,11 @@ class UserRegistrationView(APIView):
         )
 
 
-@extend_schema(tags=TAGS, summary="List users (staff only)")
+@extend_schema(tags=TAGS, summary="List users (admin only)")
 class UserListView(generics.ListAPIView):
     """List users using the project's configured pagination."""
 
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdmin]
     serializer_class = UserManagementResponseSerializer
 
     def get_queryset(self):
@@ -74,9 +75,9 @@ class UserListView(generics.ListAPIView):
 
 
 class UserDetailView(APIView):
-    """Read, update, or deactivate one user (staff only)."""
+    """Read, update, or deactivate one user (admin only)."""
 
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdmin]
 
     def get_object(self, user_id: int) -> User:
         user = get_user_by_id(user_id)
@@ -86,7 +87,7 @@ class UserDetailView(APIView):
 
     @extend_schema(
         tags=TAGS,
-        summary="Get a user (staff only)",
+        summary="Get a user (admin only)",
         responses={
             200: success_envelope(UserManagementResponseSerializer, name="ManagedUserEnvelope"),
             404: error_response("User not found."),
@@ -98,7 +99,7 @@ class UserDetailView(APIView):
 
     @extend_schema(
         tags=TAGS,
-        summary="Update a user (staff only)",
+        summary="Update a user (admin only)",
         request=AdminUserUpdateRequestSerializer,
         responses={
             200: success_envelope(UserManagementResponseSerializer, name="UpdatedUserEnvelope"),
@@ -120,7 +121,7 @@ class UserDetailView(APIView):
 
     @extend_schema(
         tags=TAGS,
-        summary="Deactivate a user (staff only)",
+        summary="Deactivate a user (admin only)",
         responses={
             200: success_envelope(UserManagementResponseSerializer, name="DeactivatedUserEnvelope"),
             404: error_response("User not found."),

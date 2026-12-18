@@ -31,7 +31,10 @@ CORS_ALLOWED_ORIGINS = ["http://localhost:3000"]
 
 REST_FRAMEWORK = {
     **REST_FRAMEWORK,
-    "DEFAULT_THROTTLE_RATES": {"auth_login": "1000/minute"},
+    "DEFAULT_THROTTLE_RATES": {
+        "auth_login": "1000/minute",
+        "auth_register": "1000/hour",
+    },
 }
 
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"

@@ -218,10 +218,12 @@ modules/authentication/
 ├── __init__.py
 ├── apps.py                    # AuthenticationConfig (label "authentication")
 ├── admin.py                   # User admin
-├── urls.py                    # token/, token/refresh/, me/
+├── urls.py                    # token/, token/refresh/, me/, register/, users/
 ├── views/auth_views.py        # TokenObtainView, TokenRefreshView, CurrentUserView
+├── views/user_views.py        # Registration and staff-only user management
 ├── services/token_service.py  # obtain_token_pair, refresh_token_pair
-├── selectors/user_selector.py # get_user_by_id, get_active_user_by_id, user_exists
+├── services/user_service.py   # register_user, update_user, deactivate_user
+├── selectors/user_selector.py # User reads and list_users
 ├── models/
 │   ├── __init__.py            # re-exports User (Django model discovery)
 │   └── user.py                # User(AbstractUser)
@@ -473,9 +475,12 @@ existing one. Additive, non-breaking changes stay in the current version.
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/api/v1/health/` | Public | Liveness and database check. Returns `200` or `503`. |
+| POST | `/api/v1/auth/register/` | Public, throttled | Create a regular account with username, email, password and password confirmation |
 | POST | `/api/v1/auth/token/` | Public, throttled | `{username, password}` → `{access, refresh}` |
 | POST | `/api/v1/auth/token/refresh/` | Public | `{refresh}` → `{access, refresh}` |
 | GET | `/api/v1/auth/me/` | Bearer token | Current user's profile |
+| GET | `/api/v1/auth/users/` | Staff bearer token | Paginated user list |
+| GET, PATCH, DELETE | `/api/v1/auth/users/{id}/` | Staff bearer token | Read/update a user; DELETE deactivates the account |
 | GET | `/api/v1/schema/` | Public, when docs are enabled | OpenAPI 3 schema (YAML, or JSON with `?format=json`) |
 | GET | `/api/v1/docs/` | Public, when docs are enabled | Swagger UI |
 | — | `/admin/` | Django session | Django admin |
@@ -733,7 +738,7 @@ Rules 2, 4, 8, 9 and 14 are checked automatically by `lint-imports` and
 - MySQL configuration (utf8mb4, strict SQL mode, connection health checks).
 - Custom user model `authentication.User` with its initial migration.
 - JWT authentication: login, refresh and current-user endpoints, with login
-  rate limiting.
+  rate limiting; public registration and staff-only user management endpoints.
 - Versioned API routing under `/api/v1/`, with each module registering its own
   URLs.
 - OpenAPI 3 schema and Swagger UI (drf-spectacular), with JWT **Authorize**

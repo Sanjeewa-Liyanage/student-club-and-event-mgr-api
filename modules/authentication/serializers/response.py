@@ -19,3 +19,22 @@ class CurrentUserResponseSerializer(serializers.ModelSerializer):
         model = User
         fields = ("id", "username", "email", "first_name", "last_name", "date_joined")
         read_only_fields = fields
+
+
+class UserManagementResponseSerializer(serializers.ModelSerializer):
+    """User fields returned by registration and staff management endpoints."""
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "is_active",
+            "is_staff",
+            "date_joined",
+            "last_login",
+        )
+        read_only_fields = fields

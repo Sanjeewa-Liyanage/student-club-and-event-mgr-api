@@ -128,6 +128,7 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "shared.exceptions.handlers.api_exception_handler",
     "DEFAULT_THROTTLE_RATES": {
         "auth_login": env.str("AUTH_LOGIN_THROTTLE_RATE", default="10/minute"),
+        "auth_register": env.str("AUTH_REGISTER_THROTTLE_RATE", default="5/hour"),
     },
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",

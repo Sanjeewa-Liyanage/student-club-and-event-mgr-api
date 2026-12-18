@@ -22,6 +22,9 @@ def test_schema_is_public_and_documents_every_endpoint(api_client):
         "/api/v1/auth/token/",
         "/api/v1/auth/token/refresh/",
         "/api/v1/auth/me/",
+        "/api/v1/auth/register/",
+        "/api/v1/auth/users/",
+        "/api/v1/auth/users/{user_id}/",
     }
 
 
@@ -32,6 +35,8 @@ def test_schema_marks_only_protected_endpoints_as_requiring_jwt(api_client):
     assert schema["components"]["securitySchemes"]["jwtAuth"]["scheme"] == "bearer"
     assert paths["/api/v1/auth/me/"]["get"]["security"] == [{"jwtAuth": []}]
     assert "jwtAuth" not in str(paths["/api/v1/auth/token/"]["post"].get("security", []))
+    assert "jwtAuth" not in str(paths["/api/v1/auth/register/"]["post"].get("security", []))
+    assert paths["/api/v1/auth/users/"]["get"]["security"] == [{"jwtAuth": []}]
 
 
 def test_schema_documents_response_envelope(api_client):

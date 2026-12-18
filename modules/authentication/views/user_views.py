@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics, status
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny
@@ -15,11 +15,14 @@ from modules.authentication.models import User
 from modules.authentication.permissions import IsAdmin
 from modules.authentication.selectors.user_selector import get_user_by_id, list_users
 from modules.authentication.serializers.request import (
+    AdminUserCreateRequestSerializer,
     AdminUserUpdateRequestSerializer,
     RegistrationRequestSerializer,
+    UserListQuerySerializer,
 )
 from modules.authentication.serializers.response import UserManagementResponseSerializer
 from modules.authentication.services.user_service import (
+    create_account,
     deactivate_user,
     register_user,
     update_user,
@@ -63,7 +66,11 @@ class UserRegistrationView(APIView):
         )
 
 
-@extend_schema(tags=TAGS, summary="List users (admin only)")
+@extend_schema_view(
+    get=extend_schema(
+        tags=TAGS, summary="List users (admin only)", parameters=[UserListQuerySerializer]
+    ),
+)
 class UserListView(generics.ListAPIView):
     """List users using the project's configured pagination."""
 
@@ -71,7 +78,30 @@ class UserListView(generics.ListAPIView):
     serializer_class = UserManagementResponseSerializer
 
     def get_queryset(self):
-        return list_users()
+        query = UserListQuerySerializer(data=self.request.query_params.dict())
+        query.is_valid(raise_exception=True)
+        return list_users(**query.validated_data)
+
+    @extend_schema(
+        tags=TAGS,
+        summary="Create an account (admin only)",
+        request=AdminUserCreateRequestSerializer,
+        responses={
+            201: success_envelope(UserManagementResponseSerializer, name="CreatedUserEnvelope"),
+            400: error_response("Invalid account data."),
+        },
+    )
+    def post(self, request: Request) -> Response:
+        serializer = AdminUserCreateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fields = dict(serializer.validated_data)
+        fields.pop("password_confirm")
+        user = create_account(**fields)
+        return success_response(
+            UserManagementResponseSerializer(user).data,
+            status=status.HTTP_201_CREATED,
+            message="Account created.",
+        )
 
 
 class UserDetailView(APIView):

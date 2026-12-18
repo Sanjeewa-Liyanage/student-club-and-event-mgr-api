@@ -7,7 +7,6 @@ from django.db import transaction
 from modules.authentication.models import StudentProfile, User
 
 
-@transaction.atomic
 def register_user(
     *,
     username: str,
@@ -18,8 +17,32 @@ def register_user(
     last_name: str = "",
 ) -> User:
     """Create a regular user with a properly hashed password."""
-    user = User.objects.create_user(
+    return create_account(
+        username=username,
+        email=email,
+        password=password,
+        profile=profile,
+        first_name=first_name,
+        last_name=last_name,
         role=User.Role.STUDENT,
+    )
+
+
+@transaction.atomic
+def create_account(
+    *,
+    username: str,
+    email: str,
+    password: str,
+    role: str,
+    profile: dict | None = None,
+    first_name: str = "",
+    last_name: str = "",
+    is_active: bool = True,
+) -> User:
+    user = User.objects.create_user(
+        role=role,
+        is_active=is_active,
         username=username,
         email=email,
         password=password,
@@ -27,8 +50,14 @@ def register_user(
         last_name=last_name,
     )
 
-    StudentProfile.objects.create(user=user, **profile)
+    if profile is not None:
+        StudentProfile.objects.create(user=user, **profile)
     return user
+
+
+def change_password(*, user: User, new_password: str) -> None:
+    user.set_password(new_password)
+    user.save(update_fields=["password"])
 
 
 def update_user(*, user: User, changes: dict[str, object]) -> User:

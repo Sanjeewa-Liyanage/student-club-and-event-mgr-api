@@ -217,7 +217,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Student profile\", () => { const u = pm.response.json().data; pm.expect(u.role).to.eql(\"STUDENT\"); pm.expect(u.profile.full_name).to.eql(\"Sam Silva\"); });"
             ]
           }
         }
@@ -242,6 +243,148 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject wrong current password",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/change-password/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"old_password\": \"incorrect\",\n  \"new_password\": \"Changed-Only!83zP\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Change test student's password",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/change-password/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{studentToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"old_password\": \"Demo-Only!82xQ\",\n  \"new_password\": \"Changed-Only!83zP\",\n  \"new_password_confirm\": \"Changed-Only!83zP\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject previous refresh token",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/token/refresh/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh\": \"{{refreshToken}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sign in with new password",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/token/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"student{{runId}}\",\n  \"password\": \"Changed-Only!83zP\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"studentToken\", pm.response.json().data.access);",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"refreshToken\", pm.response.json().data.refresh);"
             ]
           }
         }
@@ -403,7 +546,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"student{{runId}}\",\n  \"password\": \"Demo-Only!82xQ\"\n}",
+          "raw": "{\n  \"username\": \"student{{runId}}\",\n  \"password\": \"Changed-Only!83zP\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -418,6 +561,212 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create inactive STUDENT",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/users/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"student-managed-{{runId}}\",\n  \"email\": \"student-managed-{{runId}}@example.com\",\n  \"role\": \"STUDENT\",\n  \"is_active\": false,\n  \"password\": \"{{generatedPassword}}\",\n  \"password_confirm\": \"{{generatedPassword}}\",\n  \"profile\": {\n    \"registration_number\": \"ADMIN-{{runId}}\",\n    \"full_name\": \"Sam Silva\",\n    \"faculty\": \"Computing\",\n    \"degree_programme\": \"Computer Science\",\n    \"academic_year\": 1,\n    \"phone_number\": \"0771234567\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"generatedPassword\", pm.variables.replaceIn(\"Q!{{$guid}}\"));",
+              "pm.collectionVariables.unset(\"managedId\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Role and status\", () => { const u = pm.response.json().data; pm.expect(u.role).to.eql(\"STUDENT\"); pm.expect(u.is_active).to.eql(false); });",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"managedId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create inactive COORDINATOR",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/users/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"coordinator-managed-{{runId}}\",\n  \"email\": \"coordinator-managed-{{runId}}@example.com\",\n  \"role\": \"COORDINATOR\",\n  \"is_active\": false,\n  \"password\": \"{{generatedPassword}}\",\n  \"password_confirm\": \"{{generatedPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"generatedPassword\", pm.variables.replaceIn(\"Q!{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Role and status\", () => { const u = pm.response.json().data; pm.expect(u.role).to.eql(\"COORDINATOR\"); pm.expect(u.is_active).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create inactive ADMIN",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/users/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin-managed-{{runId}}\",\n  \"email\": \"admin-managed-{{runId}}@example.com\",\n  \"role\": \"ADMIN\",\n  \"is_active\": false,\n  \"password\": \"{{generatedPassword}}\",\n  \"password_confirm\": \"{{generatedPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"generatedPassword\", pm.variables.replaceIn(\"Q!{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Role and status\", () => { const u = pm.response.json().data; pm.expect(u.role).to.eql(\"ADMIN\"); pm.expect(u.is_active).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter inactive students by name",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/users/?search=Sam%20Silva&role=STUDENT&is_active=false&page=1&page_size=20",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Matching users\", () => { const rows = pm.response.json().data; pm.expect(rows.length).to.be.above(0); rows.forEach(u => { pm.expect(u.role).to.eql(\"STUDENT\"); pm.expect(u.is_active).to.eql(false); }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Change inactive student's role",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/auth/users/{{managedId}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"role\": \"COORDINATOR\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Role updated\", () => pm.expect(pm.response.json().data.role).to.eql(\"COORDINATOR\"));"
             ]
           }
         }

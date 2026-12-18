@@ -56,6 +56,50 @@ class RegistrationRequestSerializer(serializers.Serializer):
         return attrs
 
 
+class AdminUserCreateRequestSerializer(RegistrationRequestSerializer):
+    role = serializers.ChoiceField(choices=User.Role.choices)
+    profile = StudentProfileSerializer(required=False)
+    is_active = serializers.BooleanField(default=True)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if attrs["role"] == User.Role.STUDENT:
+            if "profile" not in attrs:
+                raise serializers.ValidationError({"profile": "A student profile is required."})
+        elif "profile" in attrs:
+            raise serializers.ValidationError({"profile": "Only students can have a new profile."})
+        return attrs
+
+
+class UserListQuerySerializer(serializers.Serializer):
+    search = serializers.CharField(required=False, allow_blank=True, max_length=255)
+    role = serializers.ChoiceField(choices=User.Role.choices, required=False)
+    is_active = serializers.BooleanField(required=False)
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    old_password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
+    new_password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
+    new_password_confirm = serializers.CharField(
+        max_length=128, write_only=True, trim_whitespace=False, required=False
+    )
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        if not user.check_password(attrs["old_password"]):
+            raise serializers.ValidationError({"old_password": "Incorrect current password."})
+        password = attrs["new_password"]
+        if attrs.get("new_password_confirm", password) != password:
+            raise serializers.ValidationError({"new_password_confirm": "Passwords do not match."})
+        if attrs["old_password"] == password:
+            raise serializers.ValidationError({"new_password": "Choose a different password."})
+        try:
+            validate_password(password, user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"new_password": exc.messages}) from exc
+        return attrs
+
+
 class AdminUserUpdateRequestSerializer(serializers.ModelSerializer):
     """Fields application admins can change."""
 
@@ -65,7 +109,7 @@ class AdminUserUpdateRequestSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ("email", "first_name", "last_name", "is_active", "is_staff")
+        fields = ("email", "first_name", "last_name", "is_active", "is_staff", "role")
 
     def validate(self, attrs):
         if not attrs:

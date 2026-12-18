@@ -3,6 +3,7 @@
 from rest_framework import serializers
 
 from modules.authentication.models import User
+from modules.authentication.serializers.request import StudentProfileSerializer
 
 
 class TokenPairResponseSerializer(serializers.Serializer):
@@ -23,9 +24,21 @@ class _UserResponseSerializer(serializers.ModelSerializer):
 class CurrentUserResponseSerializer(_UserResponseSerializer):
     """Public profile of the authenticated user."""
 
+    profile = StudentProfileSerializer(read_only=True, allow_null=True)
+
     class Meta:
         model = User
-        fields = ("id", "username", "email", "full_name", "first_name", "last_name", "date_joined")
+        fields = (
+            "id",
+            "username",
+            "role",
+            "profile",
+            "email",
+            "full_name",
+            "first_name",
+            "last_name",
+            "date_joined",
+        )
         read_only_fields = fields
 
 

@@ -21,6 +21,23 @@ class StudentProfileSerializer(serializers.ModelSerializer):
         )
 
 
+class ProfileSerializer(StudentProfileSerializer):
+    user_id = serializers.IntegerField(read_only=True)
+
+    class Meta(StudentProfileSerializer.Meta):
+        fields = ("id", "user_id", *StudentProfileSerializer.Meta.fields)
+
+    def validate(self, attrs):
+        writable = {field.field_name for field in self.fields.values() if not field.read_only}
+        if not attrs or set(self.initial_data) - writable:
+            raise serializers.ValidationError("Provide only editable profile fields.")
+        return attrs
+
+
+class ProfileCreateSerializer(ProfileSerializer):
+    user_id = serializers.IntegerField(required=False, min_value=1)
+
+
 class RegistrationRequestSerializer(serializers.Serializer):
     """Fields accepted when a user creates an account."""
 
@@ -131,6 +148,27 @@ class TokenObtainRequestSerializer(serializers.Serializer):
     def validate(self, attrs):
         if ("username" in attrs) == ("email" in attrs):
             raise serializers.ValidationError("Provide either username or email.")
+        return attrs
+
+
+class ForgotPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField(max_length=254)
+
+
+class VerifyOTPSerializer(ForgotPasswordSerializer):
+    otp = serializers.RegexField(r"\A[0-9]{6}\Z", write_only=True)
+
+
+class ResetPasswordSerializer(ForgotPasswordSerializer):
+    reset_token = serializers.RegexField(r"\A[A-Za-z0-9_-]{43}\Z", write_only=True)
+    new_password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
+    new_password_confirm = serializers.CharField(
+        max_length=128, write_only=True, trim_whitespace=False
+    )
+
+    def validate(self, attrs):
+        if attrs["new_password"] != attrs.pop("new_password_confirm"):
+            raise serializers.ValidationError({"new_password_confirm": "Passwords do not match."})
         return attrs
 
 

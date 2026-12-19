@@ -123,7 +123,7 @@ class TestUserManagement:
 
         assert response.status_code == 403
 
-    def test_admin_can_list_update_and_deactivate_users(self, api_client, user_factory):
+    def test_admin_can_list_update_and_delete_users(self, api_client, user_factory):
         admin_user = user_factory(role=User.Role.ADMIN)
         target_user = user_factory(username="target-user")
         api_client.force_authenticate(user=admin_user)
@@ -147,9 +147,8 @@ class TestUserManagement:
 
         delete_response = api_client.delete(detail_url)
 
-        assert delete_response.status_code == 200
-        target_user.refresh_from_db()
-        assert not target_user.is_active
+        assert delete_response.status_code == 204
+        assert not User.objects.filter(pk=target_user.pk).exists()
 
     def test_admin_update_cannot_set_superuser_status(self, api_client, user_factory):
         admin_user = user_factory(role=User.Role.ADMIN)

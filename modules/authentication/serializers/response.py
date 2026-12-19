@@ -6,6 +6,10 @@ from modules.authentication.models import User
 from modules.authentication.serializers.request import StudentProfileSerializer
 
 
+class ResetTokenSerializer(serializers.Serializer):
+    reset_token = serializers.CharField()
+
+
 class TokenPairResponseSerializer(serializers.Serializer):
     """Serialises a `TokenPair`."""
 
@@ -25,6 +29,8 @@ class CurrentUserResponseSerializer(_UserResponseSerializer):
     """Public profile of the authenticated user."""
 
     profile = StudentProfileSerializer(read_only=True, allow_null=True)
+    profile_id = serializers.IntegerField(source="profile.pk", read_only=True, allow_null=True)
+    has_password = serializers.BooleanField(source="has_usable_password", read_only=True)
 
     class Meta:
         model = User
@@ -33,10 +39,10 @@ class CurrentUserResponseSerializer(_UserResponseSerializer):
             "username",
             "role",
             "profile",
+            "profile_id",
+            "has_password",
             "email",
             "full_name",
-            "first_name",
-            "last_name",
             "date_joined",
         )
         read_only_fields = fields

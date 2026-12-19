@@ -14,6 +14,16 @@ from infrastructure.logging.config import build_logging_config
 
 load_env_file()
 
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = "smtp.gmail.com"
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 10
+EMAIL_HOST_USER = env.str("EMAIL_HOST_USER", default="").strip()
+EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD", default="").replace(" ", "")
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+GOOGLE_CLIENT_ID = env.str("GOOGLE_CLIENT_ID", default="").strip()
+
 # ---------------------------------------------------------------------------
 # Core
 # ---------------------------------------------------------------------------
@@ -131,6 +141,9 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "auth_login": env.str("AUTH_LOGIN_THROTTLE_RATE", default="10/minute"),
         "auth_register": env.str("AUTH_REGISTER_THROTTLE_RATE", default="5/hour"),
+        "forgot_password": "10/hour",
+        "reset_password": "20/hour",
+        "verify_otp": "20/hour",
     },
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",

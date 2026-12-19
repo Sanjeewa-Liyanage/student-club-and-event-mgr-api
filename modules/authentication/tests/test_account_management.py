@@ -53,6 +53,10 @@ def test_create_account_and_view_own_profile(admin_client, role):
     me = admin_client.get(ME).json()["data"]
     assert me["role"] == role
     assert me["profile"] == payload.get("profile")
+    assert me["full_name"] == (
+        PROFILE["full_name"] if role == "STUDENT" else created.get_full_name()
+    )
+    assert {"first_name", "last_name"}.isdisjoint(me)
 
 
 def test_invalid_creation(admin_client):

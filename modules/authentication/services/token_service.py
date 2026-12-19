@@ -16,6 +16,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.utils import get_md5_hash_password
 
 from modules.authentication.exceptions import InvalidCredentialsError, InvalidTokenError
+from modules.authentication.models import User
 from modules.authentication.selectors.user_selector import get_active_user_by_id
 
 
@@ -36,6 +37,11 @@ def obtain_token_pair(
         InvalidCredentialsError: if the credentials are wrong or the user is inactive.
     """
     user = authenticate(request=None, username=username, email=email, password=password)
+    return issue_token_pair(user)
+
+
+def issue_token_pair(user: User | None) -> TokenPair:
+    """Issue application tokens after the caller has verified the identity."""
     if user is None or not user.is_active:
         raise InvalidCredentialsError()
 

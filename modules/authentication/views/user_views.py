@@ -23,7 +23,7 @@ from modules.authentication.serializers.request import (
 from modules.authentication.serializers.response import UserManagementResponseSerializer
 from modules.authentication.services.user_service import (
     create_account,
-    deactivate_user,
+    delete_user,
     register_user,
     update_user,
 )
@@ -105,7 +105,7 @@ class UserListView(generics.ListAPIView):
 
 
 class UserDetailView(APIView):
-    """Read, update, or deactivate one user (admin only)."""
+    """Read, update, or delete one user (admin only)."""
 
     permission_classes = [IsAdmin]
 
@@ -151,15 +151,19 @@ class UserDetailView(APIView):
 
     @extend_schema(
         tags=TAGS,
-        summary="Deactivate a user (admin only)",
+        summary="Delete a user or deactivate when dependent records exist",
         responses={
             200: success_envelope(UserManagementResponseSerializer, name="DeactivatedUserEnvelope"),
+            204: None,
+            403: error_response("Admin access required. Self-deletion is disallowed."),
             404: error_response("User not found."),
         },
     )
     def delete(self, request: Request, user_id: int) -> Response:
-        user = deactivate_user(user=self.get_object(user_id))
+        user = delete_user(actor=request.user, user_id=user_id)
+        if user is None:
+            return Response(status=status.HTTP_204_NO_CONTENT)
         return success_response(
             UserManagementResponseSerializer(user).data,
-            message="User deactivated.",
+            message="User deactivated because dependent records exist.",
         )

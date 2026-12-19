@@ -5,6 +5,7 @@ from __future__ import annotations
 from django.db import transaction
 
 from modules.authentication.models import StudentProfile, User
+from shared.exceptions import NotFoundError, PermissionDeniedError
 
 
 def register_user(
@@ -33,7 +34,7 @@ def create_account(
     *,
     username: str,
     email: str,
-    password: str,
+    password: str | None,
     role: str,
     profile: dict | None = None,
     first_name: str = "",
@@ -69,8 +70,16 @@ def update_user(*, user: User, changes: dict[str, object]) -> User:
     return user
 
 
-def deactivate_user(*, user: User) -> User:
-    """Disable an account without permanently deleting its data."""
-    user.is_active = False
-    user.save(update_fields=["is_active"])
-    return user
+@transaction.atomic
+def delete_user(*, actor: User, user_id: int) -> User | None:
+    """Return the retained account when related records prevent deletion."""
+    if not actor.is_admin() or actor.pk == user_id:
+        raise PermissionDeniedError()
+    user = User.objects.select_for_update().filter(pk=user_id).first()
+    if user is None:
+        raise NotFoundError("User not found.")
+    if user.has_dependent_records():
+        user.deactivate()
+        return user
+    user.delete()
+    return None

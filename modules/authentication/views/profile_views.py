@@ -93,5 +93,10 @@ class ProfileDetailView(generics.GenericAPIView):
     )
     @transaction.atomic
     def delete(self, request, pk):
-        self.get_object().delete()
+        if not request.user.is_admin():
+            raise PermissionDenied()
+        profile = self.get_object()
+        if profile.user_id == request.user.pk:
+            raise PermissionDenied()
+        profile.delete()
         return success_response(message="Profile deleted.")

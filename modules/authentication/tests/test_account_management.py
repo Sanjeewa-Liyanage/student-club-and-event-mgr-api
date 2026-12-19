@@ -1,4 +1,5 @@
 import pytest
+from django.contrib import admin
 from django.urls import reverse
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -152,3 +153,44 @@ def test_password_change_invalidates_existing_tokens(api_client, user):
         == 401
     )
     assert api_client.post(login, {"email": user.email, "password": NEW}).status_code == 200
+
+
+@pytest.mark.parametrize("role", User.Role.values)
+def test_own_account_boundaries(api_client, user_factory, role):
+    user = user_factory(role=role)
+    other = user_factory()
+    api_client.force_authenticate(user)
+    own = f"{USERS}{user.pk}/"
+    assert api_client.delete(own).status_code == 403
+    assert api_client.delete(ME).status_code == 405
+    assert api_client.patch(own, {"is_active": False}).status_code == 403
+    if role != "ADMIN":
+        assert api_client.delete(f"{USERS}{other.pk}/").status_code == 403
+    for key in ("id", "role", "is_staff", "is_active", "password", "user_id"):
+        assert api_client.patch(ME, {"username": "bad", key: "1"}).status_code == 400
+    assert api_client.patch(ME, {"username": other.username}).status_code == 400
+    assert api_client.patch(ME, {"username": "updated"}).status_code == 200
+    data = {"email": "changed@example.org"}
+    assert api_client.patch(ME, data).status_code == 400
+    data["current_password"] = DEFAULT_PASSWORD
+    response = api_client.patch(ME, data)
+    assert response.status_code == 200
+    assert "current_password" not in response.json()["data"]
+    user.refresh_from_db()
+    assert user.username == "updated" and user.email == data["email"]
+    assert user.role == role and user.is_active
+    user.google_sub = "test-subject"
+    user.save()
+    data["email"] = "another@example.org"
+    assert api_client.patch(ME, data).status_code == 400
+
+
+@pytest.mark.parametrize("role", User.Role.values)
+def test_admin_site_deletion_permissions(rf, user_factory, role):
+    actor = user_factory(role=role, is_staff=True, is_superuser=True)
+    request = rf.get("/admin/")
+    request.user = actor
+    management = admin.site._registry[User]
+    assert not management.has_delete_permission(request, actor)
+    assert management.has_delete_permission(request, user_factory()) == (role == "ADMIN")
+    assert "delete_selected" not in management.get_actions(request)

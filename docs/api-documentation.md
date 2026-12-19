@@ -90,6 +90,8 @@ and the existing refresh token. Expired or invalid tokens return 401.
 
 ## Current account and password
 
+PATCH `me/` accepts username and email changes for the authenticated account only. Email changes require current_password and are disabled for Google-linked accounts. Self-deletion is forbidden.
+
 GET `me/` returns the signed-in user's id, username, email, full_name,
 date_joined, role, profile_id and profile. The profile contains the six fields in
 the registration example below, or null if the account has no student profile.
@@ -140,7 +142,7 @@ Get the profile ID from `data.profile_id` on `GET /api/v1/auth/me/` (null if abs
 | POST | `/api/profiles/` | Student creates own profile or admin selects a student (201) |
 | GET | `/api/profiles/{id}/` | Student owner or admin (200) |
 | PATCH | `/api/profiles/{id}/` | Student owner or admin, e.g. `{"academic_year":2}` (200) |
-| DELETE | `/api/profiles/{id}/` | Student owner or admin, leaves the account intact (200) |
+| DELETE | `/api/profiles/{id}/` | Admin only for another user, leaves the account intact (200) |
 
 Send the following JSON for POST. Admins must add a numeric `user_id`.
 

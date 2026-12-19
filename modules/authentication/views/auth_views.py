@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from django.db import IntegrityError, transaction
 from drf_spectacular.utils import OpenApiResponse, extend_schema
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -14,6 +15,7 @@ from modules.authentication.exceptions import InvalidTokenError
 from modules.authentication.selectors.user_selector import get_active_user_by_id
 from modules.authentication.serializers.request import (
     ChangePasswordSerializer,
+    OwnAccountSerializer,
     TokenObtainRequestSerializer,
     TokenRefreshRequestSerializer,
 )
@@ -22,7 +24,7 @@ from modules.authentication.serializers.response import (
     TokenPairResponseSerializer,
 )
 from modules.authentication.services.token_service import obtain_token_pair, refresh_token_pair
-from modules.authentication.services.user_service import change_password
+from modules.authentication.services.user_service import change_password, update_user
 from shared.responses import success_response
 from shared.responses.schema import error_response, success_envelope
 
@@ -101,7 +103,7 @@ class ChangePasswordView(APIView):
 
 
 class CurrentUserView(APIView):
-    """GET the authenticated user's profile."""
+    """Read or update the signed-in account."""
 
     permission_classes = [IsAuthenticated]
 
@@ -117,4 +119,22 @@ class CurrentUserView(APIView):
         user = get_active_user_by_id(request.user.pk)
         if user is None:
             raise InvalidTokenError()
+        return success_response(CurrentUserResponseSerializer(user).data)
+
+    @extend_schema(
+        tags=TAGS,
+        summary="Update your own account details",
+        request=OwnAccountSerializer,
+        responses={
+            200: success_envelope(CurrentUserResponseSerializer, name="CurrentUserEnvelope"),
+        },
+    )
+    def patch(self, request: Request) -> Response:
+        serializer = OwnAccountSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        try:
+            with transaction.atomic():
+                user = update_user(user=request.user, changes=serializer.validated_data)
+        except IntegrityError as exc:
+            raise serializers.ValidationError("Username or email already in use.") from exc
         return success_response(CurrentUserResponseSerializer(user).data)

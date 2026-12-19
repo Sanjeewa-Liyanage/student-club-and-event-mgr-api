@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from modules.authentication.exceptions import InvalidTokenError
 from modules.authentication.selectors.user_selector import get_active_user_by_id
 from modules.authentication.serializers.request import (
+    ChangePasswordSerializer,
     TokenObtainRequestSerializer,
     TokenRefreshRequestSerializer,
 )
@@ -21,6 +22,7 @@ from modules.authentication.serializers.response import (
     TokenPairResponseSerializer,
 )
 from modules.authentication.services.token_service import obtain_token_pair, refresh_token_pair
+from modules.authentication.services.user_service import change_password
 from shared.responses import success_response
 from shared.responses.schema import error_response, success_envelope
 
@@ -37,7 +39,7 @@ class TokenObtainView(APIView):
 
     @extend_schema(
         tags=TAGS,
-        summary="Obtain an access/refresh token pair",
+        summary="Log in with username or email to obtain an access/refresh token pair",
         request=TokenObtainRequestSerializer,
         responses={
             200: success_envelope(TokenPairResponseSerializer, name="TokenPairEnvelope"),
@@ -74,6 +76,28 @@ class TokenRefreshView(APIView):
         serializer.is_valid(raise_exception=True)
         tokens = refresh_token_pair(**serializer.validated_data)
         return success_response(TokenPairResponseSerializer(tokens).data)
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth_login"
+
+    @extend_schema(
+        tags=TAGS,
+        summary="Change your password and invalidate existing tokens",
+        request=ChangePasswordSerializer,
+        responses={
+            200: OpenApiResponse(description="Password changed. Sign in again."),
+            400: error_response("Incorrect current password or invalid new password."),
+            401: error_response("Authentication required."),
+        },
+    )
+    def post(self, request: Request) -> Response:
+        serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        change_password(user=request.user, new_password=serializer.validated_data["new_password"])
+        return success_response(message="Password changed. Sign in again.")
 
 
 class CurrentUserView(APIView):

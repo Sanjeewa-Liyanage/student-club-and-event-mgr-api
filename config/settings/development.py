@@ -28,8 +28,6 @@ REST_FRAMEWORK = {
     ),
 }
 
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-
 API_DOCS_ENABLED = env.bool("API_DOCS_ENABLED", default=True)
 
 LOGGING = build_logging_config(level=env.str("LOG_LEVEL", default="DEBUG").upper())

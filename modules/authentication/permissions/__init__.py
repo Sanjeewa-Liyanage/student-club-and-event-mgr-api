@@ -1,5 +1,11 @@
-"""Module-specific DRF permission classes.
+"""Public permission classes for use by other modules."""
 
-None are required yet: authentication endpoints use DRF's `AllowAny` /
-`IsAuthenticated`. Add classes here when the module gains authorisation rules.
-"""
+from modules.authentication.permissions.roles import (
+    IsAdmin,
+    IsAdminOrCoordinator,
+    IsCoordinator,
+    IsOwnerOrAdmin,
+    IsStudent,
+)
+
+__all__ = ["IsAdmin", "IsAdminOrCoordinator", "IsCoordinator", "IsOwnerOrAdmin", "IsStudent"]

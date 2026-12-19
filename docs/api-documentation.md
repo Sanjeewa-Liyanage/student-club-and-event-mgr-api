@@ -1,5 +1,9 @@
 # Authentication and user management
 
+The issue #2 routes `/api/auth/register/`, `/api/auth/token/`,
+`/api/auth/token/refresh/`, `/api/auth/me/` and `/api/auth/change-password/`
+use the same handlers and request bodies as their versioned equivalents.
+
 Resolve relative paths against `/api/v1/auth/`. For protected routes send
 `Authorization: Bearer <access>`. Send JSON bodies with `Content-Type: application/json`.
 

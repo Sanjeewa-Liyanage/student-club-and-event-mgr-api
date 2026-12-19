@@ -19,6 +19,11 @@ def test_schema_is_public_and_documents_every_endpoint(api_client):
     assert schema["openapi"].startswith("3.")
     assert set(schema["paths"]) == {
         "/api/v1/health/",
+        "/api/auth/register/",
+        "/api/auth/token/",
+        "/api/auth/token/refresh/",
+        "/api/auth/me/",
+        "/api/auth/change-password/",
         "/api/profiles/",
         "/api/profiles/{id}/",
         "/api/users/",

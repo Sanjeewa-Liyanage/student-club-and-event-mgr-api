@@ -10,6 +10,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from config.health import HealthCheckView
+from modules.authentication.urls import auth_patterns
 from shared.constants import API_PREFIX
 
 api_v1_patterns = [
@@ -25,6 +26,7 @@ if settings.API_DOCS_ENABLED:
     ]
 
 urlpatterns = [
+    path("api/auth/", include((auth_patterns, "auth"))),
     path("api/profiles/", include("modules.authentication.profile_urls")),
     path("api/users/", include("modules.authentication.user_urls")),
     path("admin/", admin.site.urls),

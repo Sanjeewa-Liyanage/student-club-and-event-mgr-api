@@ -134,6 +134,46 @@ class AdminUserUpdateRequestSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class OwnAccountSerializer(serializers.ModelSerializer):
+    current_password = serializers.CharField(
+        required=False, write_only=True, trim_whitespace=False, max_length=128
+    )
+    username = serializers.CharField(
+        max_length=150,
+        validators=[
+            *User._meta.get_field("username").validators,
+            UniqueValidator(queryset=User.objects.all(), lookup="iexact"),
+        ],
+    )
+    email = serializers.EmailField(
+        max_length=254, validators=[UniqueValidator(queryset=User.objects.all(), lookup="iexact")]
+    )
+
+    class Meta:
+        model = User
+        fields = ("username", "email", "current_password")
+
+    def validate_username(self, value):
+        if "@" in value:
+            raise serializers.ValidationError("Use a username without @.")
+        return value
+
+    def validate(self, attrs):
+        password = attrs.pop("current_password", None)
+        if not attrs or set(self.initial_data) - set(self.fields):
+            raise serializers.ValidationError("Only username and email can be edited.")
+        if "email" in attrs and attrs["email"] != self.instance.email:
+            if self.instance.google_sub or not self.instance.has_usable_password():
+                raise serializers.ValidationError(
+                    {"email": "Your sign-in provider controls this email."}
+                )
+            if not password or not self.instance.check_password(password):
+                raise serializers.ValidationError(
+                    {"current_password": "Check your current password."}
+                )
+        return attrs
+
+
 class TokenObtainRequestSerializer(serializers.Serializer):
     """Credentials submitted to obtain a token pair."""
 

@@ -39,6 +39,10 @@ def test_crud(api_client, user, user_factory, as_admin):
         assert api_client.patch(detail, dict(disallowed, full_name="Changed")).status_code == 400
     assert api_client.patch(detail, {"academic_year": 0}).status_code == 400
     assert api_client.patch(detail, {"academic_year": 2}).json()["data"]["academic_year"] == 2
+    if not as_admin:
+        assert api_client.delete(detail).status_code == 403
+        assert StudentProfile.objects.filter(pk=data["id"]).exists()
+        api_client.force_authenticate(user_factory(role="ADMIN"))
     assert api_client.delete(detail).status_code == 200
     assert api_client.get(detail).status_code == 404
     assert User.objects.filter(pk=user.pk).exists()

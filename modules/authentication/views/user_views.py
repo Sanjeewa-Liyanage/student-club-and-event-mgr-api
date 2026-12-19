@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics, status
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -138,6 +138,8 @@ class UserDetailView(APIView):
         },
     )
     def patch(self, request: Request, user_id: int) -> Response:
+        if request.user.pk == user_id:
+            raise PermissionDenied("Use your account settings to edit your own details.")
         user = self.get_object(user_id)
         serializer = AdminUserUpdateRequestSerializer(
             user,

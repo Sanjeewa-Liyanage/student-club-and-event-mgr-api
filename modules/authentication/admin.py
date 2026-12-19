@@ -15,11 +15,31 @@ class AdminLoginForm(AdminAuthenticationForm):
 
 
 admin.site.login_form = AdminLoginForm
-admin.site.register(StudentProfile)
+
+
+class OtherAccountDeletionMixin:
+    def has_delete_permission(self, request, obj=None):
+        owner_id = getattr(obj, "user_id", getattr(obj, "pk", None))
+        return (
+            request.user.is_admin()
+            and owner_id != request.user.pk
+            and super().has_delete_permission(request, obj)
+        )
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        actions.pop("delete_selected", None)
+        return actions
+
+
+@admin.register(StudentProfile)
+class StudentProfileAdmin(OtherAccountDeletionMixin, admin.ModelAdmin):
+    pass
+
 
 
 @admin.register(User)
-class UserAdmin(DjangoUserAdmin):
+class UserAdmin(OtherAccountDeletionMixin, DjangoUserAdmin):
     """Admin for the custom user model, reusing Django's secure defaults."""
 
     fieldsets = (*DjangoUserAdmin.fieldsets, ("Application access", {"fields": ("role",)}))

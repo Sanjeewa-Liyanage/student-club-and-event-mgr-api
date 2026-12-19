@@ -30,8 +30,12 @@ def test_issue_2_endpoints(api_client, user_factory):
     detail = f"/api/profiles/{me['profile_id']}/"
     assert client.get(detail).json()["data"]["user_id"] == me["id"]
     assert client.patch(detail, {"academic_year": 3}).json()["data"]["academic_year"] == 3
-    assert client.delete(detail).status_code == 200
-    assert client.post("/api/profiles/", profile).status_code == 201
+    assert client.delete(detail).status_code == 403
+    assert client.delete("/api/auth/me/").status_code == 405
+    updated = client.patch("/api/auth/me/", {"username": "renamed"})
+    assert updated.status_code == 200
+    assert updated.json()["data"]["username"] == "renamed"
+    assert client.get("/api/auth/me/").json()["data"]["username"] == "renamed"
     changed = client.post(
         "/api/auth/change-password/",
         {
@@ -46,6 +50,8 @@ def test_issue_2_endpoints(api_client, user_factory):
     assert client.get("/api/profiles/").json()["data"][0]["user_id"] == me["id"]
     rows = client.get("/api/users/?search=Silva&role=STUDENT&is_active=true").json()["data"]
     assert [row["id"] for row in rows] == [me["id"]]
+    assert client.delete(detail).status_code == 200
+    assert client.post("/api/profiles/", dict(profile, user_id=me["id"])).status_code == 201
     body = dict(account, username="staff2", email="staff2@example.com", role="COORDINATOR")
     created = client.post("/api/users/", body, format="json")
     assert created.status_code == 201

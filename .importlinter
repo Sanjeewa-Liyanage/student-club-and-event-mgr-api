@@ -44,3 +44,20 @@ protected_modules =
     modules.authentication.migrations
 allowed_importers =
     modules.authentication
+
+[importlinter:contract:clubs-private]
+name = clubs internals are private (other modules must use modules.clubs.api)
+type = protected
+protected_modules =
+    modules.clubs.models
+    modules.clubs.services
+    modules.clubs.selectors
+    modules.clubs.serializers
+    modules.clubs.views
+    modules.clubs.permissions
+    modules.clubs.validators
+    modules.clubs.exceptions
+    modules.clubs.admin
+    modules.clubs.migrations
+allowed_importers =
+    modules.clubs

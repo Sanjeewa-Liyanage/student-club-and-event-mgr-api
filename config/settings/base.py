@@ -55,6 +55,7 @@ THIRD_PARTY_APPS = [
 # Business modules. Each is an independent Django app under `modules/`.
 BUSINESS_MODULES = [
     "modules.authentication",
+    "modules.clubs",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + BUSINESS_MODULES
